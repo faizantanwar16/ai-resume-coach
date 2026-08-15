@@ -5,6 +5,7 @@ import connectDB from "./config/db";
 import authRoutes from "./routes/authRoutes";
 import userRoutes from "./routes/userRoutes";
 import testRoutes from "./routes/testRoutes";
+import resumeRoutes from "./routes/resumeRoutes";
 dotenv.config({ quiet: true });
 
 const app: Application = express();
@@ -20,6 +21,7 @@ app.get("/api/health", (req: Request, res: Response) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/test", testRoutes);
+app.use("/api/resumes", resumeRoutes);
 connectDB().then(() => {
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
