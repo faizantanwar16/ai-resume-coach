@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { login } from "../services/authService";
 import { useAuthStore } from "../store/authStore";
+import axios from "axios";
 
 const Login = ({ onSwitchToSignup }: { onSwitchToSignup: () => void }) => {
   const [email, setEmail] = useState("");
@@ -15,9 +16,12 @@ const Login = ({ onSwitchToSignup }: { onSwitchToSignup: () => void }) => {
       const data = await login(email, password);
       setAuth({ _id: data._id, name: data.name, email: data.email }, data.token);
       alert(`Logged in as ${data.name}`);
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Login failed");
-    }
+    } catch (err) {
+  const message = axios.isAxiosError(err)
+    ? err.response?.data?.message
+    : "Something went wrong";
+  setError(message || "Something went wrong");
+}
   };
 
   return (

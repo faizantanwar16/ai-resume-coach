@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import ResumeBuilder from "./pages/ResumeBuilder";
 import { useAuthStore } from "./store/authStore";
 
 function App() {
@@ -10,14 +11,17 @@ function App() {
 
   if (user) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100">
-        <h1 className="text-2xl font-bold mb-4">Welcome, {user.name}!</h1>
-        <button
-          onClick={logout}
-          className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
-        >
-          Logout
-        </button>
+      <div>
+        <div className="flex justify-between items-center p-4 border-b bg-white">
+          <h1 className="font-bold">AI Resume Coach</h1>
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-gray-600">{user.name}</span>
+            <button onClick={logout} className="text-sm text-red-600 hover:underline">
+              Logout
+            </button>
+          </div>
+        </div>
+        <ResumeBuilder />
       </div>
     );
   }
