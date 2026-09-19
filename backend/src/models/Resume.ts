@@ -21,7 +21,15 @@ interface IProject {
   techStack: string[];
   link?: string;
 }
-
+interface IAnalysis {
+  overallScore: number;
+  clarity: { score: number; feedback: string };
+  impact: { score: number; feedback: string };
+  formatting: { score: number; feedback: string };
+  strengths: string[];
+  weaknesses: string[];
+  suggestions: string[];
+}
 export interface IResume extends Document {
   user: Types.ObjectId;
   title: string;
@@ -41,6 +49,7 @@ export interface IResume extends Document {
   certifications?: string[];
   jobDescription?: string;
   generatedContent?: string;
+  analysis?: IAnalysis;
   createdAt: Date;
 }
 
@@ -94,6 +103,15 @@ const resumeSchema = new Schema<IResume>(
     certifications: [{ type: String }],
     jobDescription: String,
     generatedContent: String,
+        analysis: {
+      overallScore: Number,
+      clarity: { score: Number, feedback: String },
+      impact: { score: Number, feedback: String },
+      formatting: { score: Number, feedback: String },
+      strengths: [String],
+      weaknesses: [String],
+      suggestions: [String],
+    },
   },
   { timestamps: true }
 );
