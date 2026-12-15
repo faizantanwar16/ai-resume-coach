@@ -209,3 +209,17 @@ export const rewriteBullet = async (req: AuthRequest, res: Response): Promise<vo
     res.status(500).json({ message: "Server error", error: (error as Error).message });
   }
 };
+// @desc    Delete a resume
+// @route   DELETE /api/resumes/:id
+export const deleteResume = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const resume = await Resume.findOneAndDelete({ _id: req.params.id, user: req.user?.id });
+    if (!resume) {
+      res.status(404).json({ message: "Resume not found" });
+      return;
+    }
+    res.status(200).json({ message: "Resume deleted" });
+  } catch (error) {
+    res.status(500).json({ message: "Server error" });
+  }
+};

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { exportResumePdf } from "../utils/exportResumePdf";
+
 import axios from "axios";
 import {
   getResumeById,
@@ -115,9 +117,17 @@ const ResumeDetail = () => {
       <section className="border rounded bg-white p-4 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Generated Resume</h2>
-          <button onClick={copyResume} className="text-sm text-blue-600 hover:underline">
-            {copied ? "Copied" : "Copy text"}
-          </button>
+                   <div className="flex items-center gap-4">
+            <button onClick={copyResume} className="text-sm text-blue-600 hover:underline">
+              {copied ? "Copied" : "Copy text"}
+            </button>
+            <button
+              onClick={() => exportResumePdf(resume.generatedContent ?? "", resume.title)}
+              className="text-sm text-blue-600 hover:underline"
+            >
+              Download PDF
+            </button>
+          </div>
         </div>
         <pre className="whitespace-pre-wrap text-sm bg-gray-50 border rounded p-4">
           {resume.generatedContent}

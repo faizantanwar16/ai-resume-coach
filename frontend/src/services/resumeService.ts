@@ -45,3 +45,6 @@ export const rewriteBullet = async (
   });
   return data;
 };
+export const deleteResume = async (id: string): Promise<void> => {
+  await api.delete(`/resumes/${id}`);
+};
