@@ -1,35 +1,53 @@
-import { useState } from "react";
+import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ResumeBuilder from "./pages/ResumeBuilder";
+// import Dashboard from "./pages/Dashboard";
+// import ResumeDetail from "./pages/ResumeDetail";
+// import BulletRewriter from "./pages/BulletRewriter";
+// import AppLayout from "./layouts/AppLayout";
+import Dashboard from "./pages/Dashboard";
+import ResumeDetail from "./pages/ResumeDetail";
+import BulletRewriter from "./pages/BulletRewriter";
+import AppLayout from "./layouts/AppLayout";  
 import { useAuthStore } from "./store/authStore";
 
+function LoginPage() {
+  const navigate = useNavigate();
+  return <Login onSwitchToSignup={() => navigate("/signup")} />;
+}
+
+function SignupPage() {
+  const navigate = useNavigate();
+  return <Signup onSwitchToLogin={() => navigate("/login")} />;
+}
+
 function App() {
-  const [showSignup, setShowSignup] = useState(false);
   const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
 
-  if (user) {
-    return (
-      <div>
-        <div className="flex justify-between items-center p-4 border-b bg-white">
-          <h1 className="font-bold">AI Resume Coach</h1>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-600">{user.name}</span>
-            <button onClick={logout} className="text-sm text-red-600 hover:underline">
-              Logout
-            </button>
-          </div>
-        </div>
-        <ResumeBuilder />
-      </div>
-    );
-  }
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />}
+      />
+      <Route
+        path="/signup"
+        element={user ? <Navigate to="/dashboard" replace /> : <SignupPage />}
+      />
 
-  return showSignup ? (
-    <Signup onSwitchToLogin={() => setShowSignup(false)} />
-  ) : (
-    <Login onSwitchToSignup={() => setShowSignup(true)} />
+      <Route element={user ? <AppLayout /> : <Navigate to="/login" replace />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/builder" element={<ResumeBuilder />} />
+        <Route path="/resumes/:id" element={<ResumeDetail />} />
+        <Route path="/bullet-rewriter" element={<BulletRewriter />} />
+      </Route>
+
+      <Route
+        path="*"
+        element={<Navigate to={user ? "/dashboard" : "/login"} replace />}
+      />
+    </Routes>
   );
 }
 

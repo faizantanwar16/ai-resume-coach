@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ResumeFormData } from "../types/resume";
 import { generateResume } from "../services/resumeService";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 const emptyForm: ResumeFormData = {
   title: "",
   personalInfo: { name: "", email: "", phone: "", location: "", linkedin: "", github: "" },
@@ -20,6 +21,7 @@ const ResumeBuilder = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   // --- Personal Info ---
   const updatePersonalInfo = (field: string, value: string) => {
@@ -156,7 +158,8 @@ const ResumeBuilder = () => {
     setLoading(true);
     try {
       const resume = await generateResume(form);
-      setResult(resume.generatedContent);
+      setResult(resume.generatedContent ?? null);
+      navigate(`/resumes/${resume._id}`);
     } catch (err) {
   const message = axios.isAxiosError(err)
     ? err.response?.data?.message
