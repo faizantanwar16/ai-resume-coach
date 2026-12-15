@@ -21,6 +21,7 @@ interface IProject {
   techStack: string[];
   link?: string;
 }
+
 interface IAnalysis {
   overallScore: number;
   clarity: { score: number; feedback: string };
@@ -30,6 +31,20 @@ interface IAnalysis {
   weaknesses: string[];
   suggestions: string[];
 }
+
+interface IJobMatch {
+  matchScore: number;
+  matchedKeywords: string[];
+  missingKeywords: string[];
+  summary: string;
+}
+
+interface IGapAnalysis {
+  missingSkills: string[];
+  missingExperience: string[];
+  recommendations: string[];
+}
+
 export interface IResume extends Document {
   user: Types.ObjectId;
   title: string;
@@ -50,7 +65,10 @@ export interface IResume extends Document {
   jobDescription?: string;
   generatedContent?: string;
   analysis?: IAnalysis;
+  jobMatch?: IJobMatch;
+  gapAnalysis?: IGapAnalysis;
   createdAt: Date;
+  updatedAt: Date;
 }
 
 const resumeSchema = new Schema<IResume>(
@@ -103,7 +121,7 @@ const resumeSchema = new Schema<IResume>(
     certifications: [{ type: String }],
     jobDescription: String,
     generatedContent: String,
-        analysis: {
+    analysis: {
       overallScore: Number,
       clarity: { score: Number, feedback: String },
       impact: { score: Number, feedback: String },
@@ -111,6 +129,17 @@ const resumeSchema = new Schema<IResume>(
       strengths: [String],
       weaknesses: [String],
       suggestions: [String],
+    },
+    jobMatch: {
+      matchScore: Number,
+      matchedKeywords: [String],
+      missingKeywords: [String],
+      summary: String,
+    },
+    gapAnalysis: {
+      missingSkills: [String],
+      missingExperience: [String],
+      recommendations: [String],
     },
   },
   { timestamps: true }
