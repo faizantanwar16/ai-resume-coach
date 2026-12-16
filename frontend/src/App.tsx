@@ -6,6 +6,7 @@ import ResumeBuilder from "./pages/ResumeBuilder";
 import Dashboard from "./pages/Dashboard";
 import ResumeDetail from "./pages/ResumeDetail";
 import BulletRewriter from "./pages/BulletRewriter";
+import Profile from "./pages/Profile";
 import AppLayout from "./layouts/AppLayout";
 import { useAuthStore } from "./store/authStore";
 
@@ -40,6 +41,7 @@ function App() {
       <Route element={user ? <AppLayout /> : <Navigate to="/login" replace />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/builder" element={<ResumeBuilder />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/resumes/:id" element={<ResumeDetail />} />
         <Route path="/bullet-rewriter" element={<BulletRewriter />} />
       </Route>

@@ -4,6 +4,7 @@ import cors from "cors";
 import connectDB from "./config/db";
 import authRoutes from "./routes/authRoutes";
 import userRoutes from "./routes/userRoutes";
+import profileRoutes from "./routes/profileRoutes";
 import resumeRoutes from "./routes/resumeRoutes";
 
 dotenv.config({ quiet: true });
@@ -25,6 +26,7 @@ app.get("/api/health", (req: Request, res: Response) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/profile", profileRoutes);
 app.use("/api/resumes", resumeRoutes);
 
 connectDB().then(() => {

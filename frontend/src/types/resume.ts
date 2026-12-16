@@ -77,3 +77,4 @@ export interface BulletRewriteResult {
   rewrites: string[];
 }
  
+export type ProfileData = Omit<ResumeFormData, "title" | "jobDescription">;

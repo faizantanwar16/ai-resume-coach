@@ -34,6 +34,9 @@ const AppLayout = () => {
               <NavLink to="/bullet-rewriter" className={linkClass}>
                 Bullet rewriter
               </NavLink>
+              <NavLink to="/profile" className={linkClass}>
+                Profile
+              </NavLink>
             </nav>
           </div>
           <div className="flex items-center gap-3">
