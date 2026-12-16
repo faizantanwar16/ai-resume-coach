@@ -1,8 +1,14 @@
 import { useState } from "react";
-import type { ResumeFormData } from "../types/resume";
-import { generateResume } from "../services/resumeService";
+import type { ReactNode } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import type { ResumeFormData } from "../types/resume";
+import { generateResume } from "../services/resumeService";
+import PageHeader from "../components/PageHeader";
+import Reveal from "../components/Reveal";
+import Spinner from "../components/Spinner";
+import { btnPrimary, input } from "../utils/ui";
+
 const emptyForm: ResumeFormData = {
   title: "",
   personalInfo: { name: "", email: "", phone: "", location: "", linkedin: "", github: "" },
@@ -14,13 +20,48 @@ const emptyForm: ResumeFormData = {
   jobDescription: "",
 };
 
+const addLink = "text-sm font-semibold text-accent hover:underline";
+const removeLink = "text-sm font-medium text-muted transition-colors hover:text-red-600";
+const subCard = "space-y-3 rounded-xl border border-line bg-surface p-4";
+
+const Section = ({
+  title,
+  hint,
+  action,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) => (
+  <Reveal>
+    <section className="rounded-2xl border border-line bg-white p-6 shadow-sm">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+          {hint && <p className="mt-0.5 text-sm text-muted">{hint}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  </Reveal>
+);
+
+const Field = ({ label, children }: { label: string; children: ReactNode }) => (
+  <label className="block space-y-1.5">
+    <span className="text-sm font-medium">{label}</span>
+    {children}
+  </label>
+);
+
 const ResumeBuilder = () => {
   const [form, setForm] = useState<ResumeFormData>(emptyForm);
   const [skillInput, setSkillInput] = useState("");
   const [certInput, setCertInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<string | null>(null);
   const navigate = useNavigate();
 
   // --- Personal Info ---
@@ -154,210 +195,376 @@ const ResumeBuilder = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setResult(null);
     setLoading(true);
     try {
       const resume = await generateResume(form);
-      setResult(resume.generatedContent ?? null);
       navigate(`/resumes/${resume._id}`);
     } catch (err) {
-  const message = axios.isAxiosError(err)
-    ? err.response?.data?.message
-    : "Something went wrong";
-  setError(message || "Something went wrong");
-}finally {
+      const message = axios.isAxiosError(err) ? err.response?.data?.message : undefined;
+      setError(message || "Could not generate your resume. Try again.");
       setLoading(false);
     }
   };
 
-  return (
-    <div className="max-w-3xl mx-auto p-6 space-y-8">
-      <h1 className="text-3xl font-bold">Build Your Resume</h1>
+  const chip =
+    "flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-sm font-medium text-accent";
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {/* Title */}
-        <section className="space-y-2">
-          <label className="block font-semibold">Resume Title</label>
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title="Build your resume"
+        subtitle="Fill in your details once, paste the job description, and get a resume written for that role."
+      />
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <Section title="Resume title" hint="Only you see this. It helps you find it later.">
           <input
-            className="w-full border rounded px-3 py-2"
-            placeholder="e.g. SWE Intern Resume - Google"
+            className={input}
+            placeholder="e.g. SWE Intern - Google"
             value={form.title}
             onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
           />
-        </section>
+        </Section>
 
-        {/* Personal Info */}
-        <section className="space-y-2 border-t pt-4">
-          <h2 className="text-xl font-semibold">Personal Info</h2>
-          <input className="w-full border rounded px-3 py-2" placeholder="Full Name"
-            value={form.personalInfo.name} onChange={(e) => updatePersonalInfo("name", e.target.value)} required />
-          <input className="w-full border rounded px-3 py-2" placeholder="Email"
-            value={form.personalInfo.email} onChange={(e) => updatePersonalInfo("email", e.target.value)} required />
-          <input className="w-full border rounded px-3 py-2" placeholder="Phone"
-            value={form.personalInfo.phone} onChange={(e) => updatePersonalInfo("phone", e.target.value)} />
-          <input className="w-full border rounded px-3 py-2" placeholder="Location"
-            value={form.personalInfo.location} onChange={(e) => updatePersonalInfo("location", e.target.value)} />
-          <input className="w-full border rounded px-3 py-2" placeholder="LinkedIn URL"
-            value={form.personalInfo.linkedin} onChange={(e) => updatePersonalInfo("linkedin", e.target.value)} />
-          <input className="w-full border rounded px-3 py-2" placeholder="GitHub URL"
-            value={form.personalInfo.github} onChange={(e) => updatePersonalInfo("github", e.target.value)} />
-        </section>
+        <Section title="Personal info">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Full name">
+              <input
+                className={input}
+                value={form.personalInfo.name}
+                onChange={(e) => updatePersonalInfo("name", e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="Email">
+              <input
+                type="email"
+                className={input}
+                value={form.personalInfo.email}
+                onChange={(e) => updatePersonalInfo("email", e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="Phone">
+              <input
+                className={input}
+                value={form.personalInfo.phone}
+                onChange={(e) => updatePersonalInfo("phone", e.target.value)}
+              />
+            </Field>
+            <Field label="Location">
+              <input
+                className={input}
+                value={form.personalInfo.location}
+                onChange={(e) => updatePersonalInfo("location", e.target.value)}
+              />
+            </Field>
+            <Field label="LinkedIn URL">
+              <input
+                className={input}
+                value={form.personalInfo.linkedin}
+                onChange={(e) => updatePersonalInfo("linkedin", e.target.value)}
+              />
+            </Field>
+            <Field label="GitHub URL">
+              <input
+                className={input}
+                value={form.personalInfo.github}
+                onChange={(e) => updatePersonalInfo("github", e.target.value)}
+              />
+            </Field>
+          </div>
+        </Section>
 
-        {/* Experience */}
-        <section className="space-y-4 border-t pt-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-semibold">Experience</h2>
-            <button type="button" onClick={addExperience} className="text-blue-600 text-sm font-medium">
-              + Add Experience
+        <Section
+          title="Experience"
+          hint="Internships and jobs. Describe what you did in plain words."
+          action={
+            <button type="button" onClick={addExperience} className={addLink}>
+              + Add experience
+            </button>
+          }
+        >
+          {form.experience.length === 0 && (
+            <p className="text-sm text-muted">No experience added yet.</p>
+          )}
+          <div className="space-y-4">
+            {form.experience.map((exp, i) => (
+              <div key={i} className={subCard}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Company">
+                    <input
+                      className={input}
+                      value={exp.company}
+                      onChange={(e) => updateExperience(i, "company", e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Role">
+                    <input
+                      className={input}
+                      value={exp.role}
+                      onChange={(e) => updateExperience(i, "role", e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Start date">
+                    <input
+                      className={input}
+                      placeholder="Jan 2025"
+                      value={exp.startDate}
+                      onChange={(e) => updateExperience(i, "startDate", e.target.value)}
+                    />
+                  </Field>
+                  <Field label="End date">
+                    <input
+                      className={input}
+                      placeholder="Jun 2025 or Present"
+                      value={exp.endDate}
+                      onChange={(e) => updateExperience(i, "endDate", e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div className="space-y-2">
+                  <span className="text-sm font-medium">What you did</span>
+                  {exp.bullets.map((bullet, bi) => (
+                    <input
+                      key={bi}
+                      className={input}
+                      placeholder="e.g. Built REST APIs with Node.js and Express"
+                      value={bullet}
+                      onChange={(e) => updateExperienceBullet(i, bi, e.target.value)}
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center justify-between">
+                  <button type="button" onClick={() => addBullet(i)} className={addLink}>
+                    + Add another line
+                  </button>
+                  <button type="button" onClick={() => removeExperience(i)} className={removeLink}>
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section
+          title="Education"
+          action={
+            <button type="button" onClick={addEducation} className={addLink}>
+              + Add education
+            </button>
+          }
+        >
+          {form.education.length === 0 && (
+            <p className="text-sm text-muted">No education added yet.</p>
+          )}
+          <div className="space-y-4">
+            {form.education.map((edu, i) => (
+              <div key={i} className={subCard}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Institution">
+                    <input
+                      className={input}
+                      value={edu.institution}
+                      onChange={(e) => updateEducation(i, "institution", e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Degree">
+                    <input
+                      className={input}
+                      value={edu.degree}
+                      onChange={(e) => updateEducation(i, "degree", e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Start year">
+                    <input
+                      className={input}
+                      value={edu.startDate}
+                      onChange={(e) => updateEducation(i, "startDate", e.target.value)}
+                    />
+                  </Field>
+                  <Field label="End year">
+                    <input
+                      className={input}
+                      value={edu.endDate}
+                      onChange={(e) => updateEducation(i, "endDate", e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <button type="button" onClick={() => removeEducation(i)} className={removeLink}>
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Skills" hint="Type a skill and press Enter.">
+          <div className="flex gap-2">
+            <input
+              className={input}
+              placeholder="e.g. React"
+              value={skillInput}
+              onChange={(e) => setSkillInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addSkill();
+                }
+              }}
+            />
+            <button type="button" onClick={addSkill} className={`${btnPrimary} shrink-0`}>
+              Add
             </button>
           </div>
-          {form.experience.map((exp, i) => (
-            <div key={i} className="border rounded p-4 space-y-2 bg-gray-50">
-              <input className="w-full border rounded px-3 py-2" placeholder="Company"
-                value={exp.company} onChange={(e) => updateExperience(i, "company", e.target.value)} />
-              <input className="w-full border rounded px-3 py-2" placeholder="Role"
-                value={exp.role} onChange={(e) => updateExperience(i, "role", e.target.value)} />
-              <div className="flex gap-2">
-                <input className="w-1/2 border rounded px-3 py-2" placeholder="Start Date"
-                  value={exp.startDate} onChange={(e) => updateExperience(i, "startDate", e.target.value)} />
-                <input className="w-1/2 border rounded px-3 py-2" placeholder="End Date"
-                  value={exp.endDate} onChange={(e) => updateExperience(i, "endDate", e.target.value)} />
-              </div>
-              {exp.bullets.map((bullet, bi) => (
-                <input key={bi} className="w-full border rounded px-3 py-2" placeholder="Bullet point"
-                  value={bullet} onChange={(e) => updateExperienceBullet(i, bi, e.target.value)} />
+          {form.skills.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {form.skills.map((skill, i) => (
+                <span key={i} className={chip}>
+                  {skill}
+                  <button
+                    type="button"
+                    onClick={() => removeSkill(i)}
+                    aria-label={`Remove ${skill}`}
+                    className="text-accent/70 hover:text-red-600"
+                  >
+                    ×
+                  </button>
+                </span>
               ))}
-              <button type="button" onClick={() => addBullet(i)} className="text-sm text-blue-600">
-                + Add bullet
-              </button>
-              <button type="button" onClick={() => removeExperience(i)} className="text-sm text-red-600 block">
-                Remove this experience
-              </button>
             </div>
-          ))}
-        </section>
+          )}
+        </Section>
 
-        {/* Education */}
-        <section className="space-y-4 border-t pt-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-semibold">Education</h2>
-            <button type="button" onClick={addEducation} className="text-blue-600 text-sm font-medium">
-              + Add Education
+        <Section
+          title="Projects"
+          action={
+            <button type="button" onClick={addProject} className={addLink}>
+              + Add project
             </button>
-          </div>
-          {form.education.map((edu, i) => (
-            <div key={i} className="border rounded p-4 space-y-2 bg-gray-50">
-              <input className="w-full border rounded px-3 py-2" placeholder="Institution"
-                value={edu.institution} onChange={(e) => updateEducation(i, "institution", e.target.value)} />
-              <input className="w-full border rounded px-3 py-2" placeholder="Degree"
-                value={edu.degree} onChange={(e) => updateEducation(i, "degree", e.target.value)} />
-              <div className="flex gap-2">
-                <input className="w-1/2 border rounded px-3 py-2" placeholder="Start Year"
-                  value={edu.startDate} onChange={(e) => updateEducation(i, "startDate", e.target.value)} />
-                <input className="w-1/2 border rounded px-3 py-2" placeholder="End Year"
-                  value={edu.endDate} onChange={(e) => updateEducation(i, "endDate", e.target.value)} />
+          }
+        >
+          {form.projects.length === 0 && (
+            <p className="text-sm text-muted">No projects added yet.</p>
+          )}
+          <div className="space-y-4">
+            {form.projects.map((proj, i) => (
+              <div key={i} className={subCard}>
+                <Field label="Project name">
+                  <input
+                    className={input}
+                    value={proj.name}
+                    onChange={(e) => updateProject(i, "name", e.target.value)}
+                  />
+                </Field>
+                <Field label="Description">
+                  <textarea
+                    className={`${input} h-20`}
+                    value={proj.description}
+                    onChange={(e) => updateProject(i, "description", e.target.value)}
+                  />
+                </Field>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Tech stack (comma separated)">
+                    <input
+                      className={input}
+                      value={proj.techStack.join(", ")}
+                      onChange={(e) => updateProject(i, "techStack", e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Link">
+                    <input
+                      className={input}
+                      value={proj.link}
+                      onChange={(e) => updateProject(i, "link", e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <button type="button" onClick={() => removeProject(i)} className={removeLink}>
+                  Remove
+                </button>
               </div>
-              <button type="button" onClick={() => removeEducation(i)} className="text-sm text-red-600">
-                Remove
-              </button>
-            </div>
-          ))}
-        </section>
+            ))}
+          </div>
+        </Section>
 
-        {/* Skills */}
-        <section className="space-y-2 border-t pt-4">
-          <h2 className="text-xl font-semibold">Skills</h2>
+        <Section title="Certifications" hint="Optional. Type one and press Enter.">
           <div className="flex gap-2">
-            <input className="flex-1 border rounded px-3 py-2" placeholder="e.g. React"
-              value={skillInput} onChange={(e) => setSkillInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addSkill())} />
-            <button type="button" onClick={addSkill} className="bg-blue-600 text-white px-4 rounded">
+            <input
+              className={input}
+              placeholder="e.g. AWS Cloud Practitioner"
+              value={certInput}
+              onChange={(e) => setCertInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addCert();
+                }
+              }}
+            />
+            <button type="button" onClick={addCert} className={`${btnPrimary} shrink-0`}>
               Add
             </button>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {form.skills.map((skill, i) => (
-              <span key={i} className="bg-gray-200 px-3 py-1 rounded-full text-sm flex items-center gap-2">
-                {skill}
-                <button type="button" onClick={() => removeSkill(i)} className="text-red-600">×</button>
-              </span>
-            ))}
-          </div>
-        </section>
-
-        {/* Projects */}
-        <section className="space-y-4 border-t pt-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-semibold">Projects</h2>
-            <button type="button" onClick={addProject} className="text-blue-600 text-sm font-medium">
-              + Add Project
-            </button>
-          </div>
-          {form.projects.map((proj, i) => (
-            <div key={i} className="border rounded p-4 space-y-2 bg-gray-50">
-              <input className="w-full border rounded px-3 py-2" placeholder="Project Name"
-                value={proj.name} onChange={(e) => updateProject(i, "name", e.target.value)} />
-              <textarea className="w-full border rounded px-3 py-2" placeholder="Description"
-                value={proj.description} onChange={(e) => updateProject(i, "description", e.target.value)} />
-              <input className="w-full border rounded px-3 py-2" placeholder="Tech Stack (comma separated)"
-                value={proj.techStack.join(", ")} onChange={(e) => updateProject(i, "techStack", e.target.value)} />
-              <input className="w-full border rounded px-3 py-2" placeholder="Link"
-                value={proj.link} onChange={(e) => updateProject(i, "link", e.target.value)} />
-              <button type="button" onClick={() => removeProject(i)} className="text-sm text-red-600">
-                Remove
-              </button>
+          {form.certifications.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {form.certifications.map((cert, i) => (
+                <span key={i} className={chip}>
+                  {cert}
+                  <button
+                    type="button"
+                    onClick={() => removeCert(i)}
+                    aria-label={`Remove ${cert}`}
+                    className="text-accent/70 hover:text-red-600"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
             </div>
-          ))}
-        </section>
+          )}
+        </Section>
 
-        {/* Certifications */}
-        <section className="space-y-2 border-t pt-4">
-          <h2 className="text-xl font-semibold">Certifications</h2>
-          <div className="flex gap-2">
-            <input className="flex-1 border rounded px-3 py-2" placeholder="e.g. AWS Certified"
-              value={certInput} onChange={(e) => setCertInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addCert())} />
-            <button type="button" onClick={addCert} className="bg-blue-600 text-white px-4 rounded">
-              Add
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {form.certifications.map((cert, i) => (
-              <span key={i} className="bg-gray-200 px-3 py-1 rounded-full text-sm flex items-center gap-2">
-                {cert}
-                <button type="button" onClick={() => removeCert(i)} className="text-red-600">×</button>
-              </span>
-            ))}
-          </div>
-        </section>
-
-        {/* Job Description */}
-        <section className="space-y-2 border-t pt-4">
-          <h2 className="text-xl font-semibold">Target Job Description</h2>
+        <Section
+          title="Target job description"
+          hint="Paste the full job post. Your resume is written to match it."
+        >
           <textarea
-            className="w-full border rounded px-3 py-2 h-40"
-            placeholder="Paste the job description here..."
+            className={`${input} h-44`}
+            placeholder="Paste the job description here"
             value={form.jobDescription}
             onChange={(e) => setForm((prev) => ({ ...prev, jobDescription: e.target.value }))}
             required
           />
-        </section>
+        </Section>
 
-        {error && <p className="text-red-500">{error}</p>}
+        {error && (
+          <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </p>
+        )}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-blue-600 text-white py-3 rounded font-semibold hover:bg-blue-700 disabled:opacity-50"
-        >
-          {loading ? "Generating..." : "Generate Tailored Resume"}
-        </button>
+        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white/90 p-4 shadow-lg shadow-indigo-100 backdrop-blur">
+          <p className="text-sm text-muted">Ready? Your resume is written in about 15 seconds.</p>
+          <button type="submit" disabled={loading} className={`${btnPrimary} px-6 py-3 text-base`}>
+            Generate tailored resume
+          </button>
+        </div>
       </form>
 
-      {result && (
-        <div className="border-t pt-6">
-          <h2 className="text-xl font-semibold mb-2">Generated Resume</h2>
-          <pre className="whitespace-pre-wrap bg-gray-50 border rounded p-4 text-sm">{result}</pre>
+      {loading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/85 px-5 backdrop-blur">
+          <div className="w-full max-w-sm rounded-3xl border border-line bg-white p-8 text-center shadow-xl shadow-indigo-100">
+            <Spinner className="mx-auto h-10 w-10 text-accent" />
+            <h2 className="mt-5 text-xl font-extrabold tracking-tight">Writing your resume</h2>
+            <p className="mt-2 text-sm text-muted">
+              Matching your experience to the job description. This takes 10 to 20 seconds.
+            </p>
+            <div className="mt-6 h-2 animate-pulse rounded-full bg-accent-soft">
+              <div className="h-2 w-2/3 rounded-full bg-accent" />
+            </div>
+          </div>
         </div>
       )}
     </div>

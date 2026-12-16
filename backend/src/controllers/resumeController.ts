@@ -7,6 +7,8 @@ import {
   buildJobMatchPrompt,
   buildGapAnalysisPrompt,
   buildBulletRewritePrompt,
+  buildImproveResumePrompt,
+  ConfirmedGap,
 } from "../services/resumePrompts";
 import { AuthRequest } from "../middleware/authMiddleware";
 
@@ -221,5 +223,78 @@ export const deleteResume = async (req: AuthRequest, res: Response): Promise<voi
     res.status(200).json({ message: "Resume deleted" });
   } catch (error) {
     res.status(500).json({ message: "Server error" });
+  }
+};
+// @desc    Create an improved copy of a resume using gaps the user confirmed they truly have
+// @route   POST /api/resumes/:id/improve
+export const improveResume = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const original = await Resume.findOne({ _id: req.params.id, user: req.user?.id });
+    if (!original) {
+      res.status(404).json({ message: "Resume not found" });
+      return;
+    }
+    if (!original.generatedContent || !original.jobDescription) {
+      res.status(400).json({ message: "Resume must have generated content and a job description" });
+      return;
+    }
+
+    const rawConfirmed = Array.isArray(req.body?.confirmed) ? req.body.confirmed : [];
+    const confirmed: ConfirmedGap[] = rawConfirmed
+      .filter((c: { text?: unknown }) => c && typeof c.text === "string" && c.text.trim())
+      .slice(0, 20)
+      .map((c: { text: string; kind?: string; detail?: unknown }) => ({
+        text: c.text.trim().slice(0, 120),
+        kind: c.kind === "experience" ? "experience" : "skill",
+        detail: typeof c.detail === "string" && c.detail.trim() ? c.detail.trim().slice(0, 300) : undefined,
+      }));
+
+    const o = original.toObject();
+
+    const existingSkills: string[] = o.skills ?? [];
+    const addedSkills = confirmed
+      .filter((c) => c.kind === "skill")
+      .map((c) => c.text)
+      .filter((s) => !existingSkills.some((e) => e.toLowerCase() === s.toLowerCase()));
+    const skills = [...existingSkills, ...addedSkills];
+
+    const prompt = buildImproveResumePrompt(
+      {
+        personalInfo: o.personalInfo,
+        experience: o.experience,
+        education: o.education,
+        skills,
+        projects: o.projects,
+        certifications: o.certifications,
+      },
+      original.generatedContent,
+      original.jobDescription,
+      confirmed
+    );
+
+    const generatedContent = await askAI(prompt, { maxTokens: 3000 });
+
+    const jobMatch = await askAIForJSON<JobMatchResult>(
+      buildJobMatchPrompt(generatedContent, original.jobDescription),
+      { maxTokens: 1000 }
+    );
+
+    const improved = await Resume.create({
+      user: req.user?.id,
+      title: `${original.title} (improved)`,
+      personalInfo: o.personalInfo,
+      experience: o.experience,
+      education: o.education,
+      skills,
+      projects: o.projects,
+      certifications: o.certifications,
+      jobDescription: original.jobDescription,
+      generatedContent,
+      jobMatch,
+    });
+
+    res.status(201).json(improved);
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: (error as Error).message });
   }
 };

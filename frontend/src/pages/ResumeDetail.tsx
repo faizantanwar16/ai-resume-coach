@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { useParams, Link } from "react-router-dom";
-import { exportResumePdf } from "../utils/exportResumePdf";
-
+import ImprovePanel from "../components/ImprovePanel";
 import axios from "axios";
 import {
   getResumeById,
@@ -10,41 +10,83 @@ import {
   getGapAnalysis,
 } from "../services/resumeService";
 import type { SavedResume } from "../types/resume";
+import { exportResumePdf } from "../utils/exportResumePdf";
+import PageHeader from "../components/PageHeader";
+import Reveal from "../components/Reveal";
+import ScoreRing from "../components/ScoreRing";
+import ScoreBar from "../components/ScoreBar";
+import Spinner from "../components/Spinner";
 
 type Action = "analyze" | "match" | "gap";
 
-const ScoreRow = ({
-  label,
-  score,
-  feedback,
+const resultCard = "rounded-2xl border border-line bg-white p-5 shadow-sm";
+
+const ToolButton = ({
+  title,
+  text,
+  done,
+  busy,
+  disabled,
+  onClick,
 }: {
-  label: string;
-  score: number;
-  feedback: string;
+  title: string;
+  text: string;
+  done: boolean;
+  busy: boolean;
+  disabled: boolean;
+  onClick: () => void;
 }) => (
-  <div className="space-y-1">
-    <div className="flex justify-between text-sm">
-      <span className="font-medium">{label}</span>
-      <span>{score}/100</span>
-    </div>
-    <div className="h-2 bg-gray-200 rounded">
-      <div className="h-2 bg-green-600 rounded" style={{ width: `${score}%` }} />
-    </div>
-    <p className="text-sm text-gray-600">{feedback}</p>
-  </div>
+  <button
+    onClick={onClick}
+    disabled={disabled}
+    className="flex w-full items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-left transition-colors hover:border-accent/40 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-60"
+  >
+    <span>
+      <span className="block text-sm font-semibold">{title}</span>
+      <span className="block text-xs text-muted">{text}</span>
+    </span>
+    <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-accent">
+      {busy ? (
+        <>
+          <Spinner /> Working
+        </>
+      ) : done ? (
+        "Run again"
+      ) : (
+        "Run"
+      )}
+    </span>
+  </button>
 );
 
-const BulletList = ({ title, items }: { title: string; items: string[] }) =>
+const Bullets = ({ title, items, dot }: { title: string; items: string[]; dot: string }) =>
   items.length === 0 ? null : (
     <div>
-      <h4 className="font-medium text-sm mb-1">{title}</h4>
-      <ul className="list-disc pl-5 text-sm space-y-1 text-gray-700">
+      <h4 className="mb-2 text-sm font-semibold">{title}</h4>
+      <ul className="space-y-1.5">
         {items.map((item, i) => (
-          <li key={i}>{item}</li>
+          <li key={i} className="flex gap-2 text-sm text-slate-700">
+            <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
+            <span>{item}</span>
+          </li>
         ))}
       </ul>
     </div>
   );
+
+const Chips = ({ items, className }: { items: string[]; className: string }) =>
+  items.length === 0 ? null : (
+    <div className="flex flex-wrap gap-2">
+      {items.map((item, i) => (
+        <span key={i} className={`rounded-full px-3 py-1 text-xs font-semibold ${className}`}>
+          {item}
+        </span>
+      ))}
+    </div>
+  );
+
+const headerButton =
+  "rounded-lg border border-white/40 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10";
 
 const ResumeDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -58,7 +100,7 @@ const ResumeDetail = () => {
     if (!id) return;
     getResumeById(id)
       .then(setResume)
-      .catch(() => setError("Could not load this resume"))
+      .catch(() => setError("Could not load this resume."))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -70,7 +112,7 @@ const ResumeDetail = () => {
       setResume(await fn(id));
     } catch (err) {
       const message = axios.isAxiosError(err) ? err.response?.data?.message : undefined;
-      setError(message || "Something went wrong");
+      setError(message || "Something went wrong. Try again.");
     } finally {
       setBusy(null);
     }
@@ -83,13 +125,21 @@ const ResumeDetail = () => {
     setTimeout(() => setCopied(false), 1500);
   };
 
-  if (loading) return <p className="p-6 text-gray-600">Loading...</p>;
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-36 animate-pulse rounded-3xl bg-white" />
+        <div className="h-96 animate-pulse rounded-2xl bg-white" />
+      </div>
+    );
+  }
+
   if (!resume) {
     return (
-      <div className="p-6">
-        <p className="text-red-500">{error || "Resume not found"}</p>
-        <Link to="/dashboard" className="text-blue-600 hover:underline">
-          Back to My Resumes
+      <div className="rounded-2xl border border-line bg-white p-8 text-center">
+        <p className="text-red-600">{error || "Resume not found."}</p>
+        <Link to="/dashboard" className="mt-3 inline-block font-semibold text-accent hover:underline">
+          Back to my resumes
         </Link>
       </div>
     );
@@ -98,134 +148,156 @@ const ResumeDetail = () => {
   const a = resume.analysis;
   const m = resume.jobMatch;
   const g = resume.gapAnalysis;
+  const hasAnalysis = a?.overallScore !== undefined;
+  const hasMatch = m?.matchScore !== undefined;
   const hasGap =
-    !!g &&
-    g.missingSkills.length + g.missingExperience.length + g.recommendations.length > 0;
+    !!g && g.missingSkills.length + g.missingExperience.length + g.recommendations.length > 0;
 
-  const buttonClass =
-    "bg-blue-600 text-white px-4 py-2 rounded text-sm font-medium hover:bg-blue-700 disabled:opacity-50";
+  const actions: ReactNode = (
+    <>
+      <button onClick={copyResume} className={headerButton}>
+        {copied ? "Copied" : "Copy text"}
+      </button>
+      <button
+        onClick={() => exportResumePdf(resume.generatedContent ?? "", resume.title)}
+        className="rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-accent transition-transform hover:scale-105"
+      >
+        Download PDF
+      </button>
+    </>
+  );
 
   return (
-    <div className="max-w-3xl mx-auto p-6 space-y-6">
-      <div>
-        <Link to="/dashboard" className="text-sm text-blue-600 hover:underline">
-          ← My Resumes
-        </Link>
-        <h1 className="text-2xl font-bold mt-1">{resume.title}</h1>
+    <div className="space-y-6">
+      <PageHeader
+        back={
+          <Link to="/dashboard" className="hover:text-white">
+            ← My resumes
+          </Link>
+        }
+        title={resume.title}
+        subtitle={`Created ${new Date(resume.createdAt).toLocaleDateString()}`}
+        action={actions}
+      />
+
+      <div className="grid items-start gap-6 lg:grid-cols-5">
+        <Reveal className="lg:col-span-3">
+          <section className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8">
+            <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-800">
+              {resume.generatedContent}
+            </pre>
+            {resume.jobDescription && (
+              <details className="mt-6 border-t border-line pt-4 text-sm">
+                <summary className="cursor-pointer font-medium text-muted hover:text-ink">
+                  Target job description
+                </summary>
+                <p className="mt-3 whitespace-pre-wrap text-slate-700">{resume.jobDescription}</p>
+              </details>
+            )}
+          </section>
+        </Reveal>
+
+        <aside className="space-y-4 lg:col-span-2">
+          <Reveal delay={100}>
+            <div className={`${resultCard} space-y-2.5`}>
+              <h2 className="mb-1 text-lg font-bold tracking-tight">AI tools</h2>
+              <ToolButton
+                title="Resume analysis"
+                text="Clarity, impact, and formatting"
+                done={hasAnalysis}
+                busy={busy === "analyze"}
+                disabled={busy !== null}
+                onClick={() => run("analyze", analyzeResume)}
+              />
+              <ToolButton
+                title="Job match score"
+                text="How well it fits the job"
+                done={hasMatch}
+                busy={busy === "match"}
+                disabled={busy !== null}
+                onClick={() => run("match", getMatchScore)}
+              />
+              <ToolButton
+                title="Gap analysis"
+                text="Skills the job wants that are missing"
+                done={hasGap}
+                busy={busy === "gap"}
+                disabled={busy !== null}
+                onClick={() => run("gap", getGapAnalysis)}
+              />
+            </div>
+          </Reveal>
+
+          {error && (
+            <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+
+          {hasMatch && m && (
+            <Reveal>
+              <div className={`${resultCard} space-y-4`}>
+                <div className="flex items-center gap-4">
+                  <ScoreRing key={m.matchScore} score={m.matchScore ?? 0} label="match" />
+                  <div>
+                    <h3 className="font-bold tracking-tight">Job match</h3>
+                    {m.summary && <p className="mt-1 text-sm text-muted">{m.summary}</p>}
+                  </div>
+                </div>
+                <Chips items={m.matchedKeywords} className="bg-green-100 text-green-700" />
+                <Chips items={m.missingKeywords} className="bg-amber-100 text-amber-800" />
+              </div>
+            </Reveal>
+          )}
+
+          {hasAnalysis && a && (
+            <Reveal>
+              <div className={`${resultCard} space-y-5`}>
+                <div className="flex items-center gap-4">
+                  <ScoreRing key={a.overallScore} score={a.overallScore ?? 0} label="overall" />
+                  <div>
+                    <h3 className="font-bold tracking-tight">Resume analysis</h3>
+                    <p className="mt-1 text-sm text-muted">Scored out of 100.</p>
+                  </div>
+                </div>
+                {a.clarity && (
+                  <ScoreBar label="Clarity" score={a.clarity.score} feedback={a.clarity.feedback} />
+                )}
+                {a.impact && (
+                  <ScoreBar label="Impact" score={a.impact.score} feedback={a.impact.feedback} />
+                )}
+                {a.formatting && (
+                  <ScoreBar
+                    label="Formatting"
+                    score={a.formatting.score}
+                    feedback={a.formatting.feedback}
+                  />
+                )}
+                <Bullets title="Strengths" items={a.strengths} dot="bg-green-500" />
+                <Bullets title="Weaknesses" items={a.weaknesses} dot="bg-amber-500" />
+                <Bullets title="Suggestions" items={a.suggestions} dot="bg-accent" />
+              </div>
+            </Reveal>
+          )}
+
+          {hasGap && g && (
+            <Reveal>
+              <div className={`${resultCard} space-y-4`}>
+                <h3 className="font-bold tracking-tight">Gap analysis</h3>
+                {g.missingSkills.length > 0 && (
+                  <div>
+                    <h4 className="mb-2 text-sm font-semibold">Missing skills</h4>
+                    <Chips items={g.missingSkills} className="bg-amber-100 text-amber-800" />
+                  </div>
+                )}
+                <Bullets title="Missing experience" items={g.missingExperience} dot="bg-amber-500" />
+                                <Bullets title="Recommendations" items={g.recommendations} dot="bg-accent" />
+                <ImprovePanel resumeId={resume._id} gaps={g} />
+              </div>
+            </Reveal>
+          )}
+        </aside>
       </div>
-
-      <section className="border rounded bg-white p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Generated Resume</h2>
-                   <div className="flex items-center gap-4">
-            <button onClick={copyResume} className="text-sm text-blue-600 hover:underline">
-              {copied ? "Copied" : "Copy text"}
-            </button>
-            <button
-              onClick={() => exportResumePdf(resume.generatedContent ?? "", resume.title)}
-              className="text-sm text-blue-600 hover:underline"
-            >
-              Download PDF
-            </button>
-          </div>
-        </div>
-        <pre className="whitespace-pre-wrap text-sm bg-gray-50 border rounded p-4">
-          {resume.generatedContent}
-        </pre>
-        {resume.jobDescription && (
-          <details className="text-sm">
-            <summary className="cursor-pointer text-gray-600">Target job description</summary>
-            <p className="mt-2 whitespace-pre-wrap text-gray-700">{resume.jobDescription}</p>
-          </details>
-        )}
-      </section>
-
-      <section className="flex flex-wrap gap-3">
-        <button
-          className={buttonClass}
-          disabled={busy !== null}
-          onClick={() => run("analyze", analyzeResume)}
-        >
-          {busy === "analyze" ? "Analyzing..." : "Analyze resume"}
-        </button>
-        <button
-          className={buttonClass}
-          disabled={busy !== null}
-          onClick={() => run("match", getMatchScore)}
-        >
-          {busy === "match" ? "Scoring..." : "Job match score"}
-        </button>
-        <button
-          className={buttonClass}
-          disabled={busy !== null}
-          onClick={() => run("gap", getGapAnalysis)}
-        >
-          {busy === "gap" ? "Analyzing gaps..." : "Gap analysis"}
-        </button>
-      </section>
-
-      {error && <p className="text-red-500">{error}</p>}
-
-      {a?.overallScore !== undefined && (
-        <section className="border rounded bg-white p-4 space-y-4">
-          <h2 className="font-semibold">
-            Resume Analysis{" "}
-            <span className="text-green-700">{a.overallScore}/100</span>
-          </h2>
-          {a.clarity && (
-            <ScoreRow label="Clarity" score={a.clarity.score} feedback={a.clarity.feedback} />
-          )}
-          {a.impact && (
-            <ScoreRow label="Impact" score={a.impact.score} feedback={a.impact.feedback} />
-          )}
-          {a.formatting && (
-            <ScoreRow
-              label="Formatting"
-              score={a.formatting.score}
-              feedback={a.formatting.feedback}
-            />
-          )}
-          <BulletList title="Strengths" items={a.strengths} />
-          <BulletList title="Weaknesses" items={a.weaknesses} />
-          <BulletList title="Suggestions" items={a.suggestions} />
-        </section>
-      )}
-
-      {m?.matchScore !== undefined && (
-        <section className="border rounded bg-white p-4 space-y-3">
-          <h2 className="font-semibold">
-            Job Match <span className="text-green-700">{m.matchScore}%</span>
-          </h2>
-          {m.summary && <p className="text-sm text-gray-700">{m.summary}</p>}
-          {m.matchedKeywords.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {m.matchedKeywords.map((k, i) => (
-                <span key={i} className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">
-                  {k}
-                </span>
-              ))}
-            </div>
-          )}
-          {m.missingKeywords.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {m.missingKeywords.map((k, i) => (
-                <span key={i} className="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded-full">
-                  {k}
-                </span>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {hasGap && g && (
-        <section className="border rounded bg-white p-4 space-y-4">
-          <h2 className="font-semibold">Gap Analysis</h2>
-          <BulletList title="Missing skills" items={g.missingSkills} />
-          <BulletList title="Missing experience" items={g.missingExperience} />
-          <BulletList title="Recommendations" items={g.recommendations} />
-        </section>
-      )}
     </div>
   );
 };

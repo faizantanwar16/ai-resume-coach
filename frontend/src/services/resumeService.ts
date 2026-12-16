@@ -48,3 +48,16 @@ export const rewriteBullet = async (
 export const deleteResume = async (id: string): Promise<void> => {
   await api.delete(`/resumes/${id}`);
 };
+export interface ConfirmedGap {
+  text: string;
+  kind: "skill" | "experience";
+  detail?: string;
+}
+
+export const improveResume = async (
+  id: string,
+  confirmed: ConfirmedGap[]
+): Promise<SavedResume> => {
+  const { data } = await api.post<SavedResume>(`/resumes/${id}/improve`, { confirmed });
+  return data;
+};

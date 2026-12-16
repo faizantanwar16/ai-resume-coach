@@ -1,15 +1,12 @@
 import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
+import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ResumeBuilder from "./pages/ResumeBuilder";
-// import Dashboard from "./pages/Dashboard";
-// import ResumeDetail from "./pages/ResumeDetail";
-// import BulletRewriter from "./pages/BulletRewriter";
-// import AppLayout from "./layouts/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import ResumeDetail from "./pages/ResumeDetail";
 import BulletRewriter from "./pages/BulletRewriter";
-import AppLayout from "./layouts/AppLayout";  
+import AppLayout from "./layouts/AppLayout";
 import { useAuthStore } from "./store/authStore";
 
 function LoginPage() {
@@ -28,6 +25,10 @@ function App() {
   return (
     <Routes>
       <Route
+        path="/"
+        element={user ? <Navigate to="/dashboard" replace /> : <Landing />}
+      />
+      <Route
         path="/login"
         element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />}
       />
@@ -45,7 +46,7 @@ function App() {
 
       <Route
         path="*"
-        element={<Navigate to={user ? "/dashboard" : "/login"} replace />}
+        element={<Navigate to={user ? "/dashboard" : "/"} replace />}
       />
     </Routes>
   );

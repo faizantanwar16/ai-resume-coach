@@ -119,3 +119,69 @@ Respond with a JSON object in exactly this shape:
 
 Provide 3 distinct rewrites with different emphasis and phrasing. Do not invent specific numbers. If you add a metric, use a placeholder like "[X]%" unless the original already implies a real number.`;
 };
+export interface ConfirmedGap {
+  text: string;
+  kind: "skill" | "experience";
+  detail?: string;
+}
+
+export const buildImproveResumePrompt = (
+  resumeData: Partial<IResume>,
+  currentContent: string,
+  jobDescription: string,
+  confirmed: ConfirmedGap[]
+): string => {
+  const today = new Date().toDateString();
+  const confirmedText = confirmed.length
+    ? confirmed
+        .map((c) => `- ${c.text} (${c.kind})${c.detail ? `: ${c.detail}` : ""}`)
+        .join("\n")
+    : "None";
+
+  return `You are an expert resume writer. Improve the resume below so it matches the target job description as closely as the candidate's REAL background allows.
+
+Today's date is ${today}. Treat dates before today as the past.
+
+CANDIDATE DATA:
+Name: ${resumeData.personalInfo?.name}
+Email: ${resumeData.personalInfo?.email}
+Phone: ${resumeData.personalInfo?.phone || "N/A"}
+Location: ${resumeData.personalInfo?.location || "N/A"}
+LinkedIn: ${resumeData.personalInfo?.linkedin || "N/A"}
+GitHub: ${resumeData.personalInfo?.github || "N/A"}
+
+EXPERIENCE:
+${JSON.stringify(resumeData.experience, null, 2)}
+
+EDUCATION:
+${JSON.stringify(resumeData.education, null, 2)}
+
+SKILLS:
+${resumeData.skills?.join(", ")}
+
+PROJECTS:
+${JSON.stringify(resumeData.projects, null, 2)}
+
+CERTIFICATIONS:
+${resumeData.certifications?.join(", ") || "None"}
+
+CURRENT RESUME TEXT:
+${currentContent}
+
+TARGET JOB DESCRIPTION:
+${jobDescription}
+
+ADDITIONAL SKILLS AND EXPERIENCE THE CANDIDATE CONFIRMED THEY HAVE:
+${confirmedText}
+
+RULES:
+1. Use ONLY the candidate data above and the confirmed additions. Never add any skill, tool, company, or experience that is not listed there.
+2. Work each confirmed addition in naturally: in the skills section, and in a relevant bullet, project line, or the summary. If the candidate gave detail for it, base the wording on that detail.
+3. Mirror the job description's keywords and phrasing wherever the candidate truthfully has the skill.
+4. Rewrite weak bullet points with strong action verbs. Do not invent numbers. Where a metric would help, use a placeholder like [X]% for the candidate to fill in.
+5. Write a 2-3 sentence summary tailored to this job.
+6. Format as plain text. First line: the candidate's full name. Second line: contact details separated by " | ". Then these section headings in capitals, each on its own line: SUMMARY, SKILLS, EXPERIENCE, PROJECTS, EDUCATION, CERTIFICATIONS. Bullet points start with "- ".
+7. Output only the resume. No commentary, notes, or explanation.
+
+Write the improved resume now.`;
+};

@@ -9,6 +9,7 @@ import {
   getGapAnalysis,
   rewriteBullet,
   deleteResume,
+  improveResume,
 } from "../controllers/resumeController";
 
 const router = Router();
@@ -21,5 +22,6 @@ router.delete("/:id", protect, deleteResume);
 router.post("/:id/analyze", protect, analyzeResume);
 router.post("/:id/match-score", protect, getJobMatchScore);
 router.post("/:id/gap-analysis", protect, getGapAnalysis);
+router.post("/:id/improve", protect, improveResume);
 
 export default router;
